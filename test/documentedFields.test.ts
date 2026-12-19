@@ -7,6 +7,7 @@ import { mediaFields } from '../nodes/Fluentcommunity/resources/media';
 import { memberFields, memberOperations } from '../nodes/Fluentcommunity/resources/member';
 import { markdownFeed, postFields } from '../nodes/Fluentcommunity/resources/post';
 import { spaceFields } from '../nodes/Fluentcommunity/resources/space';
+import { previewMethod } from '../nodes/Fluentcommunity/resources/setting';
 import { spaceGroupFields } from '../nodes/Fluentcommunity/resources/spaceGroup';
 import { context } from './helpers';
 
@@ -99,5 +100,18 @@ describe('documented fields on other resources', () => {
 			(o) => o.value === 'searchMentions',
 		);
 		expect(op?.routing?.request?.url).toBe('/members');
+	});
+});
+
+describe('email template preview', () => {
+	it('uses GET with the role in the query when there is no design, POST otherwise', async () => {
+		const { ctx } = context({});
+		const plain = await previewMethod.call(ctx, { url: '/x', method: 'POST', body: { role: 'post_author' } });
+		const design = await previewMethod.call(ctx, { url: '/x', method: 'POST', body: { design: { email_corners: 'round' } } });
+		expect(plain.method).toBe('GET');
+		expect(plain.body).toBeUndefined();
+		expect(plain.qs).toEqual({ role: 'post_author' });
+		expect(design.method).toBe('POST');
+		expect(design.body).toEqual({ design: { email_corners: 'round' } });
 	});
 });

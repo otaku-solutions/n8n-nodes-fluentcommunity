@@ -1,4 +1,11 @@
-import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
+import type {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+	INodePropertyOptions,
+	PreSendAction,
+} from 'n8n-workflow';
 import { idListToBody, jsonToBody, operationRouting, versionedCollection } from '../../shared/routing';
 import { binaryPropertyField, binaryToMultipart } from '../../shared/upload';
 
@@ -152,6 +159,28 @@ const AREAS: SettingsArea[] = [
 	},
 ];
 
+/**
+ * preSend: an email preview with no unsaved design goes to the GET route,
+ * with the role in the query string; with a design it is POSTed.
+ */
+export const previewMethod: PreSendAction = async function (
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const body = (requestOptions.body as IDataObject) ?? {};
+	if (body.design !== undefined) return requestOptions;
+	const { role } = body;
+	return {
+		...requestOptions,
+		method: 'GET',
+		body: undefined,
+		qs: { ...(requestOptions.qs ?? {}), ...(role ? { role } : {}) },
+	};
+};
+
+const EMAIL_KEY_HINT =
+	"The email's key, as Get Email Templates lists it, e.g. comment, new_post, announcement, weekly_digest, join_request, invitation, email_change, course_section, course_lesson or signup_verification";
+
 const areaOperations: INodePropertyOptions[] = AREAS.flatMap((area) => {
 	const get: INodePropertyOptions = {
 		name: `Get ${area.label}`,
@@ -199,6 +228,34 @@ export const settingOperations: INodeProperties = {
 			action: 'Enable MCP hub',
 			description: "Connect the community's MCP server to the site's FluentHub MCP hub, if FluentHub is installed",
 			routing: operationRouting({ method: 'POST', path: '/settings/mcp/enable-hub' }),
+		},
+		{
+			name: 'Get Email Templates',
+			value: 'getEmailTemplates',
+			action: 'Get email templates',
+			description:
+				'List the built-in emails, with their group, reader roles and whether each can be previewed. Needs FluentCommunity 2.18 or later.',
+			routing: operationRouting({ method: 'GET', path: '/admin/email-templates', rootProperty: 'emails' }),
+		},
+		{
+			name: 'Preview Email Template',
+			value: 'previewEmailTemplate',
+			action: 'Preview email template',
+			description:
+				"Build one built-in email from the site's newest content and return its subject, inbox preview text and HTML. Needs FluentCommunity 2.18 or later.",
+			routing: operationRouting({
+				method: 'POST',
+				path: '/admin/email-templates/{emailKey}/preview',
+				preSend: [previewMethod],
+			}),
+		},
+		{
+			name: 'Send Test Email',
+			value: 'sendTestEmail',
+			action: 'Send test email',
+			description:
+				'Send one built-in email to the connected admin\'s own address, to check how it looks. Needs FluentCommunity 2.18 or later.',
+			routing: operationRouting({ method: 'POST', path: '/admin/email-templates/{emailKey}/test' }),
 		},
 		{
 			name: 'Get Order',
@@ -280,6 +337,51 @@ export const settingOperations: INodeProperties = {
 };
 
 export const settingFields: INodeProperties[] = [
+	{
+		displayName: 'Email Key',
+		name: 'emailKey',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. comment',
+		description: EMAIL_KEY_HINT,
+		displayOptions: { show: show(['previewEmailTemplate', 'sendTestEmail']) },
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['previewEmailTemplate', 'sendTestEmail']) },
+		options: [
+			{
+				displayName: 'Design (JSON)',
+				name: 'design',
+				type: 'json',
+				default: '{\n  "email_footer": ""\n}',
+				description:
+					'Unsaved email design settings to try for this email only; nothing is saved. Keys: logo, email_footer, and with FluentCommunity Pro also disable_powered_by, email_button_color, email_corners, email_background, email_background_color.',
+				routing: {
+					send: {
+						type: 'body',
+						property: 'design',
+						value: '={{ typeof $value === "string" ? JSON.parse($value || "{}") : $value }}',
+					},
+				},
+			},
+			{
+				displayName: 'Reader Role',
+				name: 'role',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. post_author',
+				description:
+					"The reader wording to use, from the email's roles in Get Email Templates. Empty means the default wording.",
+				routing: { send: { type: 'body', property: 'role' } },
+			},
+		],
+	},
 	{
 		displayName: 'Settings (JSON)',
 		name: 'settings',
