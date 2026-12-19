@@ -475,6 +475,30 @@
 	},
 	{
 		"m": "GET",
+		"p": "/admin/email-templates",
+		"module": "admin",
+		"pro": false
+	},
+	{
+		"m": "GET",
+		"p": "/admin/email-templates/{emailKey}/preview",
+		"module": "admin",
+		"pro": false
+	},
+	{
+		"m": "POST",
+		"p": "/admin/email-templates/{emailKey}/preview",
+		"module": "admin",
+		"pro": false
+	},
+	{
+		"m": "POST",
+		"p": "/admin/email-templates/{emailKey}/test",
+		"module": "admin",
+		"pro": false
+	},
+	{
+		"m": "GET",
 		"p": "/admin/general",
 		"module": "admin",
 		"pro": false
