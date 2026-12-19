@@ -9,6 +9,7 @@ import {
 	POST_ORDER_OPTIONS,
 	POST_SIMPLE_FIELDS,
 	postLocator,
+	spaceIdLocator,
 	spaceLocator,
 	POST_ALL_FIELDS,
 	REACTION_ALL_FIELDS,
@@ -43,6 +44,19 @@ export const splitTopicIds: PreSendAction = async function (
 		.filter((id) => id !== '')
 		.map(Number);
 	return { ...requestOptions, body: { ...body, topic_ids: ids } };
+};
+
+/**
+ * preSend: FluentCommunity reads the media and link data of a Markdown
+ * preview only when a 'feed' object comes with 'with: [meta]'.
+ */
+export const markdownFeed: PreSendAction = async function (
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const body = (requestOptions.body as IDataObject) ?? {};
+	if (!body.with || body.feed !== undefined) return requestOptions;
+	return { ...requestOptions, body: { ...body, feed: {} } };
 };
 
 const topicIdsField: INodeProperties = {
@@ -83,6 +97,40 @@ const imageUrlsField: INodeProperties = {
 };
 
 const messageDescription = 'The post text in Markdown. Mention a member with @username.';
+
+const announcementEmailField: INodeProperties = {
+	displayName: 'Send Announcement Email',
+	name: 'sendAnnouncementEmail',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether to email the post to every member of its space. Needs a community moderator and announcement emails turned on in the email settings.',
+	routing: {
+		send: { type: 'body', property: 'send_announcement_email', value: '={{ $value ? "yes" : undefined }}' },
+	},
+};
+
+const pollTypeField: INodeProperties = {
+	displayName: 'Poll Type',
+	name: 'pollType',
+	type: 'options',
+	options: [
+		{ name: 'Multiple Choice', value: 'multi_choice' },
+		{ name: 'Single Choice', value: 'single_choice' },
+	],
+	default: 'multi_choice',
+	description: "Whether members can pick more than one answer. Used with 'Poll Options'.",
+	routing: { send: { type: 'body', property: 'survey.type' } },
+};
+
+const pollEndDateField: INodeProperties = {
+	displayName: 'Poll End Date',
+	name: 'pollEndDate',
+	type: 'dateTime',
+	default: '',
+	description: "When voting closes. Used with 'Poll Options'.",
+	routing: { send: { type: 'body', property: 'survey.end_date' } },
+};
 
 export const postOperations: INodeProperties = {
 	displayName: 'Operation',
@@ -259,13 +307,13 @@ export const postOperations: INodeProperties = {
 			value: 'renderMarkdown',
 			action: 'Render markdown',
 			description: 'Turn Markdown text into the HTML FluentCommunity would show for it, without saving anything',
-			routing: operationRouting({ method: 'POST', path: '/feeds/markdown-preview' }),
+			routing: operationRouting({ method: 'POST', path: '/feeds/markdown-preview', preSend: [markdownFeed] }),
 		},
 		{
 			name: 'Update',
 			value: 'update',
 			action: 'Update post',
-			description: "Replace a post's text, title and topics",
+			description: "Replace a post's text, title and topics, or move it to another space",
 			routing: operationRouting({
 				method: 'POST',
 				path: '/feeds/{postId}',
@@ -444,7 +492,77 @@ export const postFields: INodeProperties[] = [
 		displayOptions: { show: show(['renderMarkdown']) },
 		routing: { send: { type: 'body', property: 'text' } },
 	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['renderMarkdown']) },
+		options: [
+			{
+				displayName: 'Include Media Data',
+				name: 'includeMeta',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to also return the link preview and image data FluentCommunity would save with a post of this text',
+				routing: { send: { type: 'body', property: 'with', value: '={{ $value ? ["meta"] : undefined }}' } },
+			},
+			{
+				...spaceIdLocator,
+				required: false,
+				description: "The space the post would go in, for 'Include Media Data'. Space rules such as raw HTML embeds then apply.",
+				routing: { send: { type: 'body', property: 'feed.space_id' } },
+			},
+		],
+	},
 	{ ...binaryPropertyField, displayOptions: { show: show(['uploadImage']) } },
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['uploadImage']) },
+		options: [
+			{
+				displayName: 'Context',
+				name: 'context',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. feed',
+				description:
+					"Where the image will be used. Sites can set a different maximum width per context with the 'fluent_community/media_upload_max_width_{context}' filter.",
+				routing: { send: { type: 'body', property: 'context' } },
+			},
+			{
+				displayName: 'Convert to WebP',
+				name: 'convertToWebp',
+				type: 'boolean',
+				default: true,
+				description: 'Whether FluentCommunity converts the image to WebP. Turn off to keep the original format.',
+				routing: { send: { type: 'body', property: 'disable_convert', value: '={{ $value ? undefined : "yes" }}' } },
+			},
+			{
+				displayName: 'Max Width',
+				name: 'maxWidth',
+				type: 'number',
+				typeOptions: { minValue: 1 },
+				default: 1200,
+				description: "The widest the image may be, in pixels. Used with 'Resize'.",
+				routing: { send: { type: 'body', property: 'max_width' } },
+			},
+			{
+				displayName: 'Resize',
+				name: 'resize',
+				type: 'boolean',
+				default: false,
+				description: "Whether to shrink an image wider than 'Max Width'",
+				routing: { send: { type: 'body', property: 'resize', value: '={{ $value ? "yes" : undefined }}' } },
+			},
+		],
+	},
 	{
 		displayName: 'Settings',
 		name: 'settings',
@@ -543,14 +661,7 @@ export const postFields: INodeProperties[] = [
 		displayOptions: { show: show(['create']) },
 		options: [
 			imageUrlsField,
-			{
-				displayName: 'Poll End Date',
-				name: 'pollEndDate',
-				type: 'dateTime',
-				default: '',
-				description: "When voting closes. Used with 'Poll Options'.",
-				routing: { send: { type: 'body', property: 'survey.end_date' } },
-			},
+			pollEndDateField,
 			{
 				displayName: 'Poll Options',
 				name: 'pollOptions',
@@ -567,18 +678,8 @@ export const postFields: INodeProperties[] = [
 					},
 				},
 			},
-			{
-				displayName: 'Poll Type',
-				name: 'pollType',
-				type: 'options',
-				options: [
-					{ name: 'Multiple Choice', value: 'multi_choice' },
-					{ name: 'Single Choice', value: 'single_choice' },
-				],
-				default: 'multi_choice',
-				description: "Whether members can pick more than one answer. Used with 'Poll Options'.",
-				routing: { send: { type: 'body', property: 'survey.type' } },
-			},
+			pollTypeField,
+			announcementEmailField,
 			titleField,
 			topicIdsField,
 		],
@@ -607,6 +708,73 @@ export const postFields: INodeProperties[] = [
 				...topicIdsField,
 				description:
 					'Requires FluentCommunity Pro. Comma-separated topic IDs. Left out, the topics are cleared.',
+			},
+			{
+				...spaceIdLocator,
+				displayName: 'Move to Space',
+				name: 'newSpaceId',
+				required: false,
+				description:
+					"Move the post, with its comments and reactions, into this space. Needs admin rights in both spaces, and the author must be a member of the new space.",
+				routing: { send: { type: 'body', property: 'new_space_id' } },
+			},
+			{
+				displayName: 'Move to Author Profile',
+				name: 'moveToProfile',
+				type: 'boolean',
+				default: false,
+				description:
+					"Whether to take the post out of its space and keep it on the author's profile only. Needs community admin rights in the space.",
+				routing: { send: { type: 'body', property: 'move_to_profile', value: '={{ $value ? "yes" : undefined }}' } },
+			},
+			{
+				...announcementEmailField,
+				description:
+					'Whether to mark the post to be emailed to every member of its space. Needs a community moderator. Left out, the post keeps its current choice.',
+			},
+			{
+				...pollEndDateField,
+				description: "When voting closes. Used with 'Poll Options'; left out then, the poll has no end date.",
+			},
+			{
+				displayName: 'Poll Options',
+				name: 'pollOptions',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Monday, Wednesday, Friday',
+				description:
+					"Comma-separated answers. List every existing answer in its current order, then any new ones. FluentCommunity 2.18 and later refuse to remove answers. Adding them to a post without a poll makes it a poll. Left out, the poll stays as it is.",
+				routing: {
+					send: {
+						type: 'body',
+						property: 'survey.options',
+						value:
+							"={{ String($value).split(',').map(label => label.trim()).filter(label => label).map((label, index) => ({ label, slug: 'opt_' + (index + 1) })) }}",
+					},
+				},
+			},
+			{
+				...pollTypeField,
+				description:
+					"For a post that is not a poll yet: whether members can pick more than one answer. An existing poll keeps its type.",
+			},
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				options: [
+					{ name: 'Pending', value: 'pending', description: 'Waiting for moderator approval' },
+					{ name: 'Published', value: 'published' },
+					{ name: 'Scheduled', value: 'scheduled', description: 'Requires FluentCommunity Pro' },
+					{
+						name: 'Unlisted',
+						value: 'unlisted',
+						description: 'Requires FluentCommunity Pro. Hidden from feeds; people with the link can still open it.',
+					},
+				],
+				default: 'published',
+				description: 'Needs a community moderator; for anyone else it is ignored',
+				routing: { send: { type: 'body', property: 'status' } },
 			},
 		],
 	},
@@ -638,6 +806,18 @@ export const postFields: INodeProperties[] = [
 				routing: { send: { type: 'query', property: 'search' } },
 			},
 			{
+				displayName: 'Search In',
+				name: 'searchIn',
+				type: 'multiOptions',
+				options: [
+					{ name: 'Post Comments', value: 'post_comments' },
+					{ name: 'Post Text', value: 'post_content', description: 'The title and text of the post' },
+				],
+				default: [],
+				description: "Where 'Search' looks. Empty means the post text only.",
+				routing: { send: { type: 'query', property: 'search_in' } },
+			},
+			{
 				displayName: 'Space Name or ID',
 				name: 'space',
 				type: 'options',
@@ -646,6 +826,21 @@ export const postFields: INodeProperties[] = [
 				description:
 					'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 				routing: { send: { type: 'query', property: 'space' } },
+			},
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				options: [
+					{ name: 'Pending', value: 'pending' },
+					{ name: 'Published', value: 'published' },
+					{ name: 'Scheduled', value: 'scheduled' },
+					{ name: 'Unlisted', value: 'unlisted' },
+				],
+				default: 'published',
+				description:
+					'Requires FluentCommunity Pro. Only posts with this status. Used only for community moderators, or with Author User ID set to the connected user.',
+				routing: { send: { type: 'query', property: 'status' } },
 			},
 			{
 				displayName: 'Topic Slug',
@@ -674,6 +869,81 @@ export const postFields: INodeProperties[] = [
 				options: POST_ORDER_OPTIONS,
 				default: 'latest',
 				routing: { send: { type: 'query', property: 'order_by_type' } },
+			},
+		],
+	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: show(['getBookmarks']) },
+		options: [
+			{
+				displayName: 'Search',
+				name: 'search',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. onboarding',
+				description: 'Matches the post text',
+				routing: { send: { type: 'query', property: 'search' } },
+			},
+			{
+				displayName: 'Topic Slug',
+				name: 'topicSlug',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. announcements',
+				description: 'Requires FluentCommunity Pro. Only posts with this topic.',
+				routing: { send: { type: 'query', property: 'topic_slug' } },
+			},
+			{
+				displayName: 'Type',
+				name: 'type',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. text',
+				description: "Only posts of this type, such as 'text'",
+				routing: { send: { type: 'query', property: 'type' } },
+			},
+		],
+	},
+	{
+		displayName: 'Sort',
+		name: 'sort',
+		type: 'collection',
+		placeholder: 'Add Sort',
+		default: {},
+		displayOptions: { show: show(['getBookmarks']) },
+		options: [
+			{
+				displayName: 'Order By',
+				name: 'orderBy',
+				description: 'How to order the posts',
+				type: 'options',
+				options: POST_ORDER_OPTIONS,
+				default: 'latest',
+				routing: { send: { type: 'query', property: 'order_by_type' } },
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['get', 'getBySlug']) },
+		options: [
+			{
+				displayName: 'For Editing',
+				name: 'forEditing',
+				type: 'boolean',
+				default: false,
+				description:
+					"Whether to return the post as an edit form loads it: with its topic IDs and uploaded images, ready for 'Update'. Needs edit rights on the post.",
+				routing: { send: { type: 'query', property: 'context', value: '={{ $value ? "edit" : undefined }}' } },
 			},
 		],
 	},
