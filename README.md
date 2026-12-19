@@ -269,7 +269,7 @@ npm test
 
 Work is tracked with **bd (beads)**: `bd ready` to find work. One branch and one pull request per issue.
 
-This package shares its credential, request layer and trigger poller with [`n8n-nodes-fluentcrm`](https://github.com/hamchowderr/n8n-nodes-fluentcrm). The code is copied rather than imported, because verified community nodes can't have runtime dependencies. A fix in one goes to the other.
+This package shares its credential, request layer and trigger poller with [`n8n-nodes-fluentcrm`](https://github.com/otaku-solutions/n8n-nodes-fluentcrm). The code is copied rather than imported, because verified community nodes can't have runtime dependencies. A fix in one goes to the other.
 
 ---
 

@@ -11,6 +11,7 @@ A field-by-field check against the FluentCommunity API docs found documented fie
 - Space: Settings and Topic IDs (Pro) on create and update; Sort on Discover; Paywall IDs on Get Paywalls. Space Group › Get Many: IDs and Titles Only. Comment › Get: For Editing. Media: FluentPlayer Media ID, and Get Player options.
 - Setting: Get Email Templates, Preview Email Template and Send Test Email (FluentCommunity 2.18 or later).
 - Codex files now give node version 1.1, matching the node's default version.
+- The repository moved to github.com/otaku-solutions; package links point there.
 
 ## 0.4.0 (2026-12-08)
 
