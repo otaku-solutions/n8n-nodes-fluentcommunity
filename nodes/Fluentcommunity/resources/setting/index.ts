@@ -359,9 +359,9 @@ export const settingFields: INodeProperties[] = [
 				displayName: 'Design (JSON)',
 				name: 'design',
 				type: 'json',
-				default: '{\n  "email_button_color": "#2B2E33"\n}',
+				default: '{\n  "email_footer": ""\n}',
 				description:
-					'Unsaved email design settings to try for this email only; nothing is saved. Keys: logo, email_footer, disable_powered_by, email_button_color, email_corners, email_background, email_background_color.',
+					'Unsaved email design settings to try for this email only; nothing is saved. Keys: logo, email_footer, and with FluentCommunity Pro also disable_powered_by, email_button_color, email_corners, email_background, email_background_color.',
 				routing: {
 					send: {
 						type: 'body',
