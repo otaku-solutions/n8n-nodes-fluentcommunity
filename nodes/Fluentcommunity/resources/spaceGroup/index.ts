@@ -290,5 +290,23 @@ export const spaceGroupFields: INodeProperties[] = [
 		],
 	},
 	...getManyFields(show(['getAll']), { paginated: false }),
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getAll']) },
+		options: [
+			{
+				displayName: 'IDs and Titles Only',
+				name: 'optionsOnly',
+				type: 'boolean',
+				default: false,
+				description: "Whether to return only each group's ID and title, without its spaces. Every group is listed.",
+				routing: { send: { type: 'query', property: 'options_only', value: '={{ $value ? 1 : undefined }}' } },
+			},
+		],
+	},
 	...outputFields(show(['create', 'getAll', 'update']), 'id', GROUP_ALL_FIELDS),
 ];

@@ -16,6 +16,7 @@ import {
 	MEMBER_STATUS_OPTIONS,
 	SORT_DIRECTION_OPTIONS,
 	memberLocator,
+	spaceIdLocator,
 	userLocator,
 	MEMBER_ALL_FIELDS,
 } from '../../shared/descriptions';
@@ -188,6 +189,19 @@ export const memberOperations: INodeProperties = {
 			}),
 		},
 		{
+			name: 'Search for Mention',
+			value: 'searchMentions',
+			action: 'Search members for mention',
+			description:
+				'Find up to 10 active members to @mention, as the post editor suggests them. The connected user is left out.',
+			routing: operationRouting({
+				method: 'GET',
+				path: '/members',
+				rootProperty: 'members.data',
+				simplifyFields: MEMBER_SIMPLE_FIELDS,
+			}),
+		},
+		{
 			name: 'Update',
 			value: 'update',
 			action: 'Update member',
@@ -353,6 +367,22 @@ export const memberFields: INodeProperties[] = [
 		displayOptions: { show: show(['updateProfile']) },
 		options: [
 			{
+				displayName: 'Badge Slugs',
+				name: 'badgeSlugs',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. top-contributor, mentor',
+				description:
+					'Moderators only, with the badges feature on. Comma-separated badge slugs. When a moderator saves the profile, badges left out are removed.',
+				routing: {
+					send: {
+						type: 'body',
+						property: 'data.badge_slugs',
+						value: "={{ String($value).split(',').map(slug => slug.trim()).filter(slug => slug) }}",
+					},
+				},
+			},
+			{
 				displayName: 'Bio',
 				name: 'shortDescription',
 				type: 'string',
@@ -401,6 +431,15 @@ export const memberFields: INodeProperties[] = [
 				},
 			},
 			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				options: MEMBER_STATUS_OPTIONS,
+				default: 'active',
+				description: 'Moderators only. Left out, the status stays. You cannot change your own status or a community admin\'s.',
+				routing: { send: { type: 'body', property: 'data.status' } },
+			},
+			{
 				displayName: 'Username',
 				name: 'username',
 				type: 'string',
@@ -408,6 +447,15 @@ export const memberFields: INodeProperties[] = [
 				placeholder: 'e.g. nathan_j',
 				description: 'The community username: Latin letters, numbers, _ and -, at least 3 characters',
 				routing: { send: { type: 'body', property: 'data.username' } },
+			},
+			{
+				displayName: 'Verified',
+				name: 'isVerified',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether the member shows the verified badge. Moderators only. When a moderator saves the profile without it, the member is marked not verified.',
+				routing: { send: { type: 'body', property: 'data.is_verified', value: '={{ $value ? 1 : 0 }}' } },
 			},
 			{
 				displayName: 'Website',
@@ -523,10 +571,95 @@ export const memberFields: INodeProperties[] = [
 				description: SPACE_PREFS_DESCRIPTION,
 				routing: { send: { preSend: [jsonToBody('options.spacePrefs', 'space_prefs')] } },
 			},
+			{
+				displayName: 'Announcement Space IDs',
+				name: 'announcementAllowed',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 1, 5',
+				description:
+					'Comma-separated IDs of the spaces whose announcement emails the member gets. Replaces the list. Ignored while announcement emails are off for the site.',
+				routing: {
+					send: {
+						type: 'body',
+						property: 'announcement_allowed',
+						value: "={{ String($value).split(',').map(id => id.trim()).filter(id => id).map(Number) }}",
+					},
+				},
+			},
+			{
+				displayName: 'Space Push Settings (JSON)',
+				name: 'spacePushPrefs',
+				type: 'json',
+				default: '{}',
+				description:
+					"New-post push notifications per space ID: 'all_member_posts' or 'admin_only_posts'. Spaces left out get none. E.g. {\"3\": \"all_member_posts\"}. Needs FluentCommunity 2.18 or later.",
+				routing: { send: { preSend: [jsonToBody('options.spacePushPrefs', 'space_push_prefs')] } },
+			},
 		],
 	},
 	...getManyFields(show(['getComments'])),
 	...getManyFields(show(['getCourses', 'getSpaces']), { paginated: false }),
+	{
+		displayName: 'Sort',
+		name: 'sort',
+		type: 'collection',
+		placeholder: 'Add Sort',
+		default: {},
+		displayOptions: { show: show(['getCourses', 'getSpaces']) },
+		options: [
+			{
+				displayName: 'Sort By',
+				name: 'sortBy',
+				description: 'How to order the list. A site can lock the order in its settings; this is then ignored.',
+				type: 'options',
+				options: [
+					{ name: 'Custom', value: 'custom', description: 'The order an admin set' },
+					{ name: 'Newest', value: 'latest', description: 'Newest first' },
+					{ name: 'Oldest', value: 'oldest' },
+					{ name: 'Title', value: 'alphabetical', description: 'A to Z' },
+				],
+				default: 'alphabetical',
+				routing: { send: { type: 'query', property: 'sort_by' } },
+			},
+		],
+	},
+	{
+		displayName: 'Search',
+		name: 'mention',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. nat',
+		description: 'The start of a name or username, as typed after @',
+		displayOptions: { show: show(['searchMentions']) },
+		routing: { send: { type: 'query', property: 'mention' } },
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['searchMentions']) },
+		options: [
+			{
+				...spaceIdLocator,
+				required: false,
+				description: 'Only members of this space. The connected user must be in it.',
+				routing: { send: { type: 'query', property: 'space_id' } },
+			},
+			{
+				displayName: 'Space Slug',
+				name: 'space',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. test-space',
+				description: "Only members of the space with this slug. Used instead of 'Space' when both are set.",
+				routing: { send: { type: 'query', property: 'space' } },
+			},
+		],
+	},
 	{
 		displayName: 'Status',
 		name: 'status',
@@ -602,7 +735,7 @@ export const memberFields: INodeProperties[] = [
 		],
 	},
 	...outputFields(
-		show(['get', 'getAll', 'update', 'updateModeration', 'updateProfile']),
+		show(['get', 'getAll', 'searchMentions', 'update', 'updateModeration', 'updateProfile']),
 		'user_id',
 		MEMBER_ALL_FIELDS,
 	),

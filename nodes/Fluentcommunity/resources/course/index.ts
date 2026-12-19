@@ -251,6 +251,64 @@ const groupField: INodeProperties = {
 	routing: body('parent_id'),
 };
 
+const idList = "={{ String($value).split(',').map(id => id.trim()).filter(id => id).map(Number) }}";
+
+const COURSE_SETTINGS_KEYS =
+	"Keys: emoji, shape_svg, course_layout ('classic' or 'modern'), course_details (Markdown), custom_lock_screen ('yes', 'no' or 'redirect', private courses only), onboard_redirect_url, public_lesson_view (public self-paced courses), and 'yes'/'no' switches disable_comments, hide_members_count, hide_instructor_view, show_instructor_students_count, sequential_lesson_order, show_lessons, show_reviews";
+
+const courseSettingsField: INodeProperties = {
+	displayName: 'Settings (JSON)',
+	name: 'settings',
+	type: 'json',
+	default: '{\n  "course_layout": "modern",\n  "sequential_lesson_order": "yes"\n}',
+	description: `Course settings as an object. ${COURSE_SETTINGS_KEYS}.`,
+	routing: {
+		send: {
+			type: 'body',
+			property: 'settings',
+			value: '={{ typeof $value === "string" ? JSON.parse($value || "{}") : $value }}',
+		},
+	},
+};
+
+const coverPhotoField: INodeProperties = {
+	displayName: 'Cover Photo URL',
+	name: 'coverPhoto',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. https://example.com/wp-content/uploads/fluent-community/cover.webp',
+	description: "The address an image upload returned, such as 'Post > Upload Image'",
+	routing: body('cover_photo'),
+};
+
+const categoryIdsField: INodeProperties = {
+	displayName: 'Category IDs',
+	name: 'categoryIds',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. 3, 7',
+	description:
+		'Requires FluentCommunity Pro, which manages the categories. Comma-separated category (topic) IDs; sending them replaces the current ones.',
+	routing: { send: { type: 'body', property: 'category_ids', value: idList } },
+};
+
+const topicSlugFilter: INodeProperties = {
+	displayName: 'Category Slug',
+	name: 'topicSlug',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. marketing',
+	description: 'Requires FluentCommunity Pro. Only courses in this category.',
+	routing: { send: { type: 'query', property: 'topic_slug' } },
+};
+
+const LISTING_SORT_OPTIONS = [
+	{ name: 'Custom', value: 'custom', description: 'The order an admin set' },
+	{ name: 'Newest', value: 'latest', description: 'Newest first' },
+	{ name: 'Oldest', value: 'oldest' },
+	{ name: 'Title', value: 'alphabetical', description: 'A to Z' },
+];
+
 export const courseFields: INodeProperties[] = [
 	{
 		...courseLocator,
@@ -331,6 +389,46 @@ export const courseFields: INodeProperties[] = [
 				description: 'Matches the course title',
 				routing: { send: { type: 'query', property: 'search' } },
 			},
+			topicSlugFilter,
+		],
+	},
+	{
+		displayName: 'Sort',
+		name: 'sort',
+		type: 'collection',
+		placeholder: 'Add Sort',
+		default: {},
+		displayOptions: { show: show(['getCatalog']) },
+		options: [
+			{
+				displayName: 'Sort By',
+				name: 'sortBy',
+				description: "How to order the courses. A site can lock the order in its settings; this is then ignored.",
+				type: 'options',
+				options: LISTING_SORT_OPTIONS,
+				default: 'alphabetical',
+				routing: { send: { type: 'query', property: 'sort_by' } },
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getBySlug', 'getStudentView']) },
+		options: [
+			{
+				displayName: 'Lesson Slug',
+				name: 'intendedLessonSlug',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. welcome',
+				description:
+					"Also return this lesson's content, and keep it in the list even when it is locked so its lock message shows",
+				routing: { send: { type: 'query', property: 'intended_lesson_slug' } },
+			},
 		],
 	},
 	...getManyFields(show(['getCatalog', 'getComments'])),
@@ -392,6 +490,9 @@ export const courseFields: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show(['create']) },
 		options: [
+			categoryIdsField,
+			coverPhotoField,
+			courseSettingsField,
 			slugField,
 			groupField,
 			{
@@ -412,7 +513,25 @@ export const courseFields: INodeProperties[] = [
 		placeholder: 'Add Field',
 		default: {},
 		displayOptions: { show: show(['update']) },
-		options: [slugField, groupField],
+		options: [
+			categoryIdsField,
+			{ ...coverPhotoField, description: "The address an image upload returned, such as 'Post > Upload Image'. Empty removes the cover photo." },
+			{
+				displayName: 'Owner User ID',
+				name: 'createdBy',
+				type: 'number',
+				default: 0,
+				placeholder: 'e.g. 42',
+				description: 'Hand the course to another WordPress user. Needs a site admin.',
+				routing: body('created_by'),
+			},
+			{
+				...courseSettingsField,
+				description: `Course settings to change, as an object; settings left out keep their value. ${COURSE_SETTINGS_KEYS}, show_paywalls, show_welcome_banner.`,
+			},
+			slugField,
+			groupField,
+		],
 	},
 	...getManyFields(show(['getAll'])),
 	{
@@ -444,6 +563,7 @@ export const courseFields: INodeProperties[] = [
 				default: 'published',
 				routing: { send: { type: 'query', property: 'status' } },
 			},
+			topicSlugFilter,
 		],
 	},
 	{

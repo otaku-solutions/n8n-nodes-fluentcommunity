@@ -319,6 +319,22 @@ function optionalSpaceFields(wrapper: 'space' | 'data', includeCore: boolean): I
 			'The address part of the space. Defaults to one made from the title. Must be unique.',
 		),
 		{
+			displayName: 'Topic IDs',
+			name: 'topicIds',
+			type: 'string',
+			default: '',
+			placeholder: 'e.g. 3, 7',
+			description:
+				"Requires FluentCommunity Pro, which manages topics. Comma-separated IDs of the topics members can pick in this space; sending them replaces the list. Needed when the setting topic_required is 'yes'.",
+			routing: {
+				send: {
+					type: 'body',
+					property: `${wrapper}.topic_ids`,
+					value: "={{ String($value).split(',').map(id => id.trim()).filter(id => id).map(Number) }}",
+				},
+			},
+		},
+		{
 			displayName: 'Space Group ID',
 			name: 'parentId',
 			type: 'number',
@@ -326,6 +342,21 @@ function optionalSpaceFields(wrapper: 'space' | 'data', includeCore: boolean): I
 			typeOptions: { minValue: 0 },
 			description: 'The ID of the space group to put the space in. 0 means no group.',
 			routing: { send: { type: 'body', property: `${wrapper}.parent_id` } },
+		},
+		{
+			displayName: 'Settings (JSON)',
+			name: 'settings',
+			type: 'json',
+			default: '{\n  "layout_style": "timeline",\n  "hide_members_count": "no"\n}',
+			description:
+				"Space settings as an object; on update, settings left out keep their value. Keys: emoji, shape_svg, og_image, composer_prompt, layout_style ('timeline', 'list' or 'card'), default_post_sort_by, default_comment_sort_by, media_access and document_access ('members_only', 'logged_in' or 'everybody'), document_upload ('admin_only' or 'members_only'), members_page_status, custom_lock_screen ('yes', 'no' or 'redirect', private spaces only), onboard_redirect_url, and 'yes'/'no' switches restricted_post_only, verified_post_only, can_request_join, show_paywalls, show_sidebar, show_upcoming_events, hide_members_count, document_library, media_gallery, disable_post_sort_by, disable_layout_style, topic_required.",
+			routing: {
+				send: {
+					type: 'body',
+					property: `${wrapper}.settings`,
+					value: '={{ typeof $value === "string" ? JSON.parse($value || "{}") : $value }}',
+				},
+			},
 		},
 		...(includeCore
 			? [
@@ -495,6 +526,55 @@ export const spaceFields: INodeProperties[] = [
 				placeholder: 'e.g. product',
 				description: 'Matches the space name',
 				routing: { send: { type: 'query', property: 'search' } },
+			},
+		],
+	},
+	{
+		displayName: 'Sort',
+		name: 'sort',
+		type: 'collection',
+		placeholder: 'Add Sort',
+		default: {},
+		displayOptions: { show: show(['discover']) },
+		options: [
+			{
+				displayName: 'Sort By',
+				name: 'sortBy',
+				description: 'How to order the spaces. A site can lock the order in its settings; this is then ignored.',
+				type: 'options',
+				options: [
+					{ name: 'Custom', value: 'custom', description: 'The order an admin set' },
+					{ name: 'Newest', value: 'latest', description: 'Newest first' },
+					{ name: 'Oldest', value: 'oldest' },
+					{ name: 'Title', value: 'alphabetical', description: 'A to Z' },
+				],
+				default: 'alphabetical',
+				routing: { send: { type: 'query', property: 'sort_by' } },
+			},
+		],
+	},
+	{
+		displayName: 'Filters',
+		name: 'paywallFilters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: show(['getPaywalls']) },
+		options: [
+			{
+				displayName: 'Paywall IDs',
+				name: 'paywallIds',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 4, 9',
+				description: 'Comma-separated paywall IDs. Only these paywalls of the space are returned.',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'paywall_ids',
+						value: "={{ String($value).split(',').map(id => id.trim()).filter(id => id).map(Number) }}",
+					},
+				},
 			},
 		],
 	},
