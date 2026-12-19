@@ -203,6 +203,25 @@ export const commentFields: INodeProperties[] = [
 	},
 	// The comments route is not paginated: Limit only trims the output.
 	...getManyFields(show(['getAll']), { paginated: false }),
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['get']) },
+		options: [
+			{
+				displayName: 'For Editing',
+				name: 'forEditing',
+				type: 'boolean',
+				default: false,
+				description:
+					"Whether to return the comment as an edit form loads it, with its uploaded images under media_images. Set Output to Raw to see them.",
+				routing: { send: { type: 'query', property: 'context', value: '={{ $value ? "edit" : undefined }}' } },
+			},
+		],
+	},
 	...outputFields(
 		show(['create', 'get', 'getAll', 'update', 'updateSettings']),
 		'id',

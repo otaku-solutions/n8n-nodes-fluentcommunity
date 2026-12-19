@@ -261,6 +261,26 @@ export const courseSectionFields: INodeProperties[] = [
 		],
 	},
 	...getManyFields(show(['getAll']), { paginated: false }),
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: { show: show(['getAll']) },
+		options: [
+			{
+				displayName: 'Published Only',
+				name: 'onlyPublished',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to leave out draft sections and draft lessons',
+				routing: {
+					send: { type: 'query', property: 'conditions', value: '={{ $value ? ["only_published"] : undefined }}' },
+				},
+			},
+		],
+	},
 	...outputFields(
 		show(['copy', 'create', 'get', 'getAll', 'reorder', 'replace', 'update']),
 		'id',
