@@ -107,7 +107,7 @@ Welcome @{{ $json.username }}! Tell us what you're building. 👋
 
 ## 🎯 Why this node?
 
-- **🧩 Covers the free plugin, end to end.** 194 operations cover 191 of the free plugin's 197 REST routes. The other six (invitations and cloud storage settings) only work with FluentCommunity Pro. Post topics and unlisting posts need Pro too, and the node says so on the field.
+- **🧩 Covers the free plugin, end to end.** 198 operations cover 195 of the free plugin's 201 REST routes, with every documented field. The other six (invitations and cloud storage settings) only work with FluentCommunity Pro. Post topics and unlisting posts need Pro too, and the node says so on the field.
 - **🔎 Pick, don't paste IDs.** Spaces, space groups, members, posts, comments, courses, sections and lessons come from searchable lists. You can also enter a slug, username, ID or the page address you copied from the portal.
 - **📐 Follows the API as documented.** Each operation sends exactly what FluentCommunity's REST API documents. There are no hidden extra requests, and nothing is worked around. Where the API replaces a whole record on update, the node says so on the field.
 - **⏱️ A trigger that doesn't replay history.** The first check after you activate a workflow only records where to start. Old members and posts never fire it, even when several were created in the same second.
@@ -161,11 +161,11 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Course Student | Add, Get Many, Get Non-Students, Remove, Reset Progress, Schedule |
 | Insight | Export Card, Get Card, Get Page, Get Pages |
 | Media | Get Player, Render Player, Update Audio, Upload |
-| Member | Change Password, Deactivate, Get, Get Comments, Get Content Summary, Get Courses, Get Many, Get Memberships, Get Notification Preferences, Get Spaces, Purge Content, Resend Email Confirmation, Save Moderation Note, Update, Update Images, Update Moderation, Update Notification Preferences, Update Profile |
+| Member | Change Password, Deactivate, Get, Get Comments, Get Content Summary, Get Courses, Get Many, Get Memberships, Get Notification Preferences, Get Spaces, Purge Content, Resend Email Confirmation, Save Moderation Note, Search for Mention, Update, Update Images, Update Moderation, Update Notification Preferences, Update Profile |
 | Migration | Get BuddyPress Config, Get BuddyPress Status, Get LearnDash Courses, Get Many, Migrate LearnDash Course, Migrate LearnDash Students, Start BuddyPress Migration |
 | Notification | Get Many, Get Unread, Mark All as Read, Mark Post Notifications as Read, Mark Thread as Read, Mark as Read |
 | Post | Add Reaction, Add or Remove Reaction, Create, Delete, Get, Get Bookmarks, Get Changes, Get Link Preview, Get Live Updates, Get Many, Get Many by ID, Get Poll Voters, Get Reactions, Get by Slug, Remove Link Preview, Remove Reaction, Render Markdown, Update, Update Settings, Upload Image, Vote in Poll |
-| Setting | Change Portal Slug, Enable MCP Hub, Get Auth, Get CRM Tagging, Get Colors, Get Customization, Get Email, Get Features, Get FluentEvent, Get FluentPlayer, Get General, Get Getting Started, Get MCP, Get Menu, Get Onboarding, Get Order, Get Privacy, Get Profile Link Providers, Get Push Notifications, Get Welcome Banner, Install Add-On, Install MCP Adapter, Remove Site Icon, Update Customization, Update Email, Update Features, Update FluentEvent, Update FluentPlayer, Update General, Update Getting Started, Update MCP, Update Menu, Update Onboarding, Update Order, Update Privacy, Update Profile Link Providers, Update Push Notifications, Update Welcome Banner, Upload Site Icon |
+| Setting | Change Portal Slug, Enable MCP Hub, Get Auth, Get CRM Tagging, Get Colors, Get Customization, Get Email, Get Features, Get FluentEvent, Get FluentPlayer, Get Email Templates, Get General, Get Getting Started, Get MCP, Get Menu, Get Onboarding, Get Order, Get Privacy, Get Profile Link Providers, Get Push Notifications, Get Welcome Banner, Install Add-On, Install MCP Adapter, Preview Email Template, Remove Site Icon, Send Test Email, Update Customization, Update Email, Update Features, Update FluentEvent, Update FluentPlayer, Update General, Update Getting Started, Update MCP, Update Menu, Update Onboarding, Update Order, Update Privacy, Update Profile Link Providers, Update Push Notifications, Update Welcome Banner, Upload Site Icon |
 | Space | Add Paywall, Create, Create Paywall Product, Delete, Delete by ID, Discover, Get, Get Email Preferences, Get Joined, Get Lock Screen, Get Many, Get Many With Courses, Get Menu, Get Meta Settings, Get Paywalls, Join, Leave, Mark as Seen, Remove Paywall, Search Paywall Products, Update, Update Email Preferences, Update Links, Update Menu, Update by ID |
 | Space Group | Create, Delete, Get Many, Move Space, Reorder, Reorder Spaces, Update |
 | Space Member | Add, Get Many, Get Non-Members, Remove |
@@ -217,7 +217,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 ## ✅ Compatibility
 
 - n8n 2.46.1 or later.
-- Built against the FluentCommunity 2.16 and 2.17 REST API (`fluent-community/v2`). Post topics need FluentCommunity Pro.
+- Built against the FluentCommunity 2.16 to 2.19 REST API (email templates need 2.18 or later) (`fluent-community/v2`). Post topics need FluentCommunity Pro.
 - Tested with n8n-workflow 3.4.1.
 
 ---
@@ -269,7 +269,7 @@ npm test
 
 Work is tracked with **bd (beads)**: `bd ready` to find work. One branch and one pull request per issue.
 
-This package shares its credential, request layer and trigger poller with [`n8n-nodes-fluentcrm`](https://github.com/hamchowderr/n8n-nodes-fluentcrm). The code is copied rather than imported, because verified community nodes can't have runtime dependencies. A fix in one goes to the other.
+This package shares its credential, request layer and trigger poller with [`n8n-nodes-fluentcrm`](https://github.com/otaku-solutions/n8n-nodes-fluentcrm). The code is copied rather than imported, because verified community nodes can't have runtime dependencies. A fix in one goes to the other.
 
 ---
 
