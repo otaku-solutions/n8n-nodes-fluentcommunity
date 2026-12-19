@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-fluentcommunity",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "n8n community node for FluentCommunity (WordPress community, forum and course plugin)",
   "license": "MIT",
   "homepage": "https://github.com/hamchowderr/n8n-nodes-fluentcommunity",

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (2026-12-19)
+
+A field-by-field check against the FluentCommunity API docs found documented fields the node did not send. They are all added, as optional fields, so existing workflows run unchanged.
+
+- Post › Update: Move to Space, Move to Author Profile, Status, Send Announcement Email, Poll Options, Poll Type and Poll End Date. Post › Create: Send Announcement Email.
+- Post › Get Many: Search In and Status filters. Get Bookmarks: filters and Sort. Get and Get by Slug: For Editing. Render Markdown: Include Media Data and Space. Upload Image: Convert to WebP, Max Width, Resize and Context.
+- Course: Settings, Cover Photo URL, Category IDs (Pro) and Owner User ID; Category Slug filter; Sort on Get Catalog; Lesson Slug on Get by Slug and Get Student View. Course Section › Get Many: Published Only.
+- Member: new Search for Mention operation; Update Profile gets Status, Verified and Badge Slugs; notification preferences get Announcement Space IDs and Space Push Settings; Sort on Get Spaces and Get Courses.
+- Space: Settings and Topic IDs (Pro) on create and update; Sort on Discover; Paywall IDs on Get Paywalls. Space Group › Get Many: IDs and Titles Only. Comment › Get: For Editing. Media: FluentPlayer Media ID, and Get Player options.
+- Setting: Get Email Templates, Preview Email Template and Send Test Email (FluentCommunity 2.18 or later).
+- Codex files now give node version 1.1, matching the node's default version.
+
 ## 0.4.0 (2026-12-08)
 
 Changes from n8n's review for verified community nodes. The FluentCommunity node and the trigger are now version 1.1; existing workflows stay on version 1 and run unchanged.
